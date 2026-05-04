@@ -1,0 +1,6 @@
+{
+  "name": "PIMCO Bank WhatsApp Admin",
+  "description": "A comprehensive admin dashboard for monitoring and managing PIMCO Bank's WhatsApp chatbot system, featuring analytics, broadcast management, and bot configuration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

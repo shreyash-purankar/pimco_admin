@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIMCO Bank | WhatsApp Admin Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0A1F44', // PIMCO Deep Navy
+                        accent: '#C8A951',  // PIMCO Gold
+                        whatsapp: '#25D366',
+                        'whatsapp-dark': '#075E54',
+                        'whatsapp-light': '#DCF8C6',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #F4F7FE;
+            font-family: 'Inter', sans-serif;
+        }
+        .sidebar-item.active {
+            background-color: rgba(200, 169, 81, 0.2);
+            border-right: 4px solid #C8A951;
+            color: #C8A951;
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* WhatsApp Preview Styles */
+        .wa-preview {
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-size: contain;
+        }
+        .wa-bubble-received {
+            background-color: white;
+            border-radius: 0 8px 8px 8px;
+            box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+        }
+        .wa-bubble-sent {
+            background-color: #DCF8C6;
+            border-radius: 8px 0 8px 8px;
+            box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- Top Navigation Bar -->
+    <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6 z-30">
+        <div class="flex items-center space-x-2 lg:space-x-3">
+            <button onclick="toggleSidebar()" class="lg:hidden p-2 -ml-2 text-primary focus:outline-none" aria-label="Menu">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+            <div class="w-8 h-8 lg:w-10 lg:h-10 bg-primary flex items-center justify-center rounded-lg flex-shrink-0">
+                <i class="fas fa-university text-accent text-lg lg:text-xl"></i>
+            </div>
+            <h1 class="text-lg lg:text-xl font-bold text-primary tracking-tight">
+                PIMCO <span class="text-accent hidden sm:inline">BANK</span> <span class="hidden lg:inline">Admin</span>
+            </h1>
+        </div>
+        
+        <div class="flex items-center space-x-3 lg:space-x-6">
+            <div class="relative cursor-pointer">
+                <i class="far fa-bell text-gray-500 text-lg lg:text-xl"></i>
+                <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] flex items-center justify-center rounded-full border-2 border-white">3</span>
+            </div>
+            <div class="flex items-center space-x-3 sm:pl-6 sm:border-l border-gray-200">
+                <div class="text-right hidden sm:block">
+                    <p class="text-sm font-semibold text-gray-800">Rahul Mehta</p>
+                    <p class="text-[10px] text-gray-500 font-medium uppercase tracking-wider hidden md:block">Internal Operations</p>
+                </div>
+                <div class="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-accent flex items-center justify-center text-white font-bold text-sm lg:text-base">
+                    RM
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden relative">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div id="sidebar-overlay" onclick="closeSidebar()" class="fixed inset-0 bg-black/50 z-40 hidden transition-opacity duration-300"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 w-64 bg-primary flex flex-col z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+            <div class="p-6 lg:hidden flex justify-between items-center border-b border-gray-800">
+                <h2 class="text-white font-bold tracking-tight">PIMCO <span class="text-accent">BANK</span></h2>
+                <button onclick="closeSidebar()" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <nav class="mt-6 flex-1 px-3 space-y-1">
+                <button onclick="switchTab('overview'); closeSidebar()" id="nav-overview" class="sidebar-item active w-full flex items-center px-4 py-4 lg:py-3 text-gray-300 rounded-lg hover:text-white transition-colors">
+                    <i class="fas fa-chart-line w-6"></i>
+                    <span class="ml-3 font-medium text-sm">Overview</span>
+                </button>
+                <button onclick="switchTab('insights'); closeSidebar()" id="nav-insights" class="sidebar-item w-full flex items-center px-4 py-4 lg:py-3 text-gray-300 rounded-lg hover:text-white transition-colors">
+                    <i class="fas fa-lightbulb w-6"></i>
+                    <span class="ml-3 font-medium text-sm">Chat Insights</span>
+                </button>
+                <button onclick="switchTab('broadcast'); closeSidebar()" id="nav-broadcast" class="sidebar-item w-full flex items-center px-4 py-4 lg:py-3 text-gray-300 rounded-lg hover:text-white transition-colors">
+                    <i class="fas fa-bullhorn w-6"></i>
+                    <span class="ml-3 font-medium text-sm">Broadcast Messages</span>
+                </button>
+                <button onclick="switchTab('config'); closeSidebar()" id="nav-config" class="sidebar-item w-full flex items-center px-4 py-4 lg:py-3 text-gray-300 rounded-lg hover:text-white transition-colors">
+                    <i class="fas fa-robot w-6"></i>
+                    <span class="ml-3 font-medium text-sm">Bot Configuration</span>
+                </button>
+            </nav>
+            
+            <div class="p-6 border-t border-gray-800">
+                <button class="w-full flex items-center px-4 py-3 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors">
+                    <i class="fas fa-sign-out-alt w-6"></i>
+                    <span class="ml-3 font-medium text-sm">Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto p-4 lg:p-8" id="main-content">
+            
+            <!-- OVERVIEW SECTION -->
+            <section id="tab-overview" class="tab-content transition-all duration-300">
+                <div class="flex items-center justify-between mb-8">
+                    <h2 class="text-2xl font-bold text-primary">System Overview</h2>
+                    <div class="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600">
+                        <i class="far fa-calendar-alt"></i>
+                        <span>May 2026</span>
+                    </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-8">
+                    <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start justify-between">
+                        <div>
+                            <p class="text-[10px] lg:text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Users</p>
+                            <h3 class="text-lg lg:text-2xl font-bold text-primary">1,28,450</h3>
+                            <p class="text-[10px] lg:text-xs font-medium text-green-500 mt-1 lg:mt-2">
+                                <i class="fas fa-arrow-up mr-1"></i> 12%
+                            </p>
+                        </div>
+                        <div class="bg-blue-50 p-2 lg:p-3 rounded-xl mt-2 sm:mt-0">
+                            <i class="fas fa-users text-primary text-base lg:text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start justify-between">
+                        <div>
+                            <p class="text-[10px] lg:text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Sent Today</p>
+                            <h3 class="text-lg lg:text-2xl font-bold text-primary">45,210</h3>
+                            <p class="text-[10px] lg:text-xs font-medium text-green-500 mt-1 lg:mt-2">
+                                <i class="fas fa-arrow-up mr-1"></i> 8.4%
+                            </p>
+                        </div>
+                        <div class="bg-green-50 p-2 lg:p-3 rounded-xl mt-2 sm:mt-0">
+                            <i class="fas fa-paper-plane text-green-600 text-base lg:text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start justify-between">
+                        <div>
+                            <p class="text-[10px] lg:text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Active Chats</p>
+                            <h3 class="text-lg lg:text-2xl font-bold text-primary">342</h3>
+                            <p class="text-[10px] lg:text-xs font-medium text-red-500 mt-1 lg:mt-2">
+                                <i class="fas fa-arrow-down mr-1"></i> 5%
+                            </p>
+                        </div>
+                        <div class="bg-orange-50 p-2 lg:p-3 rounded-xl mt-2 sm:mt-0">
+                            <i class="fas fa-comments text-orange-500 text-base lg:text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start justify-between">
+                        <div>
+                            <p class="text-[10px] lg:text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Avg. Response</p>
+                            <h3 class="text-lg lg:text-2xl font-bold text-primary">1.4s</h3>
+                            <p class="text-[10px] lg:text-xs font-medium text-green-500 mt-1 lg:mt-2">
+                                <i class="fas fa-tachometer-alt mr-1"></i> Stable
+                            </p>
+                        </div>
+                        <div class="bg-purple-50 p-2 lg:p-3 rounded-xl mt-2 sm:mt-0">
+                            <i class="fas fa-clock text-purple-600 text-base lg:text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphs -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+                    <div class="lg:col-span-2 bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <h4 class="font-bold text-primary mb-6">Message Traffic (Past 30 Days)</h4>
+                        <div class="h-64 lg:h-80">
+                            <canvas id="trafficChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <h4 class="font-bold text-primary mb-6">Response Analytics</h4>
+                        <div class="space-y-6 mt-4">
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium text-gray-600">Bot Resolved</span>
+                                    <span class="text-sm font-bold text-primary">94.2%</span>
+                                </div>
+                                <div class="w-full bg-gray-100 rounded-full h-2">
+                                    <div class="bg-whatsapp h-2 rounded-full" style="width: 94%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium text-gray-600">Escalated to Human</span>
+                                    <span class="text-sm font-bold text-primary">3.1%</span>
+                                </div>
+                                <div class="w-full bg-gray-100 rounded-full h-2">
+                                    <div class="bg-accent h-2 rounded-full" style="width: 10%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium text-gray-600">Failed/Unanswered</span>
+                                    <span class="text-sm font-bold text-primary">2.7%</span>
+                                </div>
+                                <div class="w-full bg-gray-100 rounded-full h-2">
+                                    <div class="bg-red-400 h-2 rounded-full" style="width: 8%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-12 p-4 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                            <p class="text-xs text-gray-500 mb-2">AI ENGINE STATUS</p>
+                            <div class="flex items-center text-green-500">
+                                <i class="fas fa-circle text-[8px] animate-pulse mr-2"></i>
+                                <span class="text-sm font-bold">Active</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CHAT INSIGHTS SECTION -->
+            <section id="tab-insights" class="tab-content hidden transition-all duration-300">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+                    <h2 class="text-xl lg:text-2xl font-bold text-primary">Chat Insights & Trends</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <select class="bg-white border border-gray-200 text-sm rounded-lg px-4 py-2 outline-none h-11 flex-grow sm:flex-grow-0">
+                            <option>Last 7 Days</option>
+                            <option>Last 30 Days</option>
+                            <option>Specific Range</option>
+                        </select>
+                        <button class="bg-accent text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm hover:opacity-90 h-11 flex-grow sm:flex-grow-0">
+                            <i class="fas fa-download mr-2"></i> Export Report
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 mb-8">
+                    <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <h4 class="font-bold text-primary mb-6">Topic Distribution</h4>
+                        <div class="h-64 flex items-center justify-center">
+                            <canvas id="topicChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <h4 class="font-bold text-primary mb-4">Most Frequent Queries</h4>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                <div class="flex items-center">
+                                    <span class="w-8 h-8 flex items-center justify-center bg-primary text-white text-xs font-bold rounded-full mr-3">01</span>
+                                    <p class="text-sm font-semibold text-gray-700">"What is my current balance?"</p>
+                                </div>
+                                <span class="text-primary font-bold">12,402</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                <div class="flex items-center">
+                                    <span class="w-8 h-8 flex items-center justify-center bg-gray-200 text-gray-600 text-xs font-bold rounded-full mr-3">02</span>
+                                    <p class="text-sm font-semibold text-gray-700">"Apply for Personal Loan"</p>
+                                </div>
+                                <span class="text-primary font-bold">8,150</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                <div class="flex items-center">
+                                    <span class="w-8 h-8 flex items-center justify-center bg-gray-200 text-gray-600 text-xs font-bold rounded-full mr-3">03</span>
+                                    <p class="text-sm font-semibold text-gray-700">"Nearby ATM location"</p>
+                                </div>
+                                <span class="text-primary font-bold">6,330</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                <div class="flex items-center">
+                                    <span class="w-8 h-8 flex items-center justify-center bg-gray-200 text-gray-600 text-xs font-bold rounded-full mr-3">04</span>
+                                    <p class="text-sm font-semibold text-gray-700">"Block my debit card"</p>
+                                </div>
+                                <span class="text-primary font-bold">4,200</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                <div class="flex items-center">
+                                    <span class="w-8 h-8 flex items-center justify-center bg-gray-200 text-gray-600 text-xs font-bold rounded-full mr-3">05</span>
+                                    <p class="text-sm font-semibold text-gray-700">"FD interest rates 2026"</p>
+                                </div>
+                                <span class="text-primary font-bold">3,905</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Conversations Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <h4 class="font-bold text-primary">Recent Conversations</h4>
+                        <div class="flex space-x-2 w-full sm:w-auto">
+                            <input type="text" placeholder="Search number..." class="flex-grow sm:flex-grow-0 border border-gray-200 rounded-lg px-4 py-2 text-sm outline-none focus:border-accent min-h-[44px]">
+                            <button class="bg-gray-100 p-2 px-3 rounded-lg text-gray-600 hover:bg-gray-200 transition-colors h-11 w-11 flex items-center justify-center">
+                                <i class="fas fa-filter text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left min-w-[800px]">
+                            <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-bold tracking-widest">
+                                <tr>
+                                    <th class="px-6 py-4">User Number</th>
+                                    <th class="px-6 py-4">First Message</th>
+                                    <th class="px-6 py-4">Category</th>
+                                    <th class="px-6 py-4">Status</th>
+                                    <th class="px-6 py-4 text-right">Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="conversation-table" class="divide-y divide-gray-100">
+                                <!-- Data populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="p-4 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-xs lg:text-sm text-gray-500 gap-4 font-medium uppercase tracking-wider">
+                        <span>Showing 1-10 of 2,450 results</span>
+                        <div class="flex space-x-2">
+                            <button class="w-11 h-11 flex items-center justify-center bg-white border border-gray-200 rounded-md hover:bg-gray-50"><i class="fas fa-chevron-left"></i></button>
+                            <button class="w-11 h-11 flex items-center justify-center bg-white border border-gray-200 rounded-md hover:bg-gray-50"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BROADCAST SECTION -->
+            <section id="tab-broadcast" class="tab-content hidden transition-all duration-300">
+                <h2 class="text-xl lg:text-2xl font-bold text-primary mb-6 lg:mb-8">Broadcast Messages</h2>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+                    <!-- Compose Form -->
+                    <div class="space-y-8">
+                        <div class="bg-white p-4 lg:p-8 rounded-2xl shadow-sm border border-gray-100">
+                            <h4 class="font-bold text-primary mb-6">Compose New Broadcast</h4>
+                            
+                            <div class="space-y-5">
+                                <div class="relative">
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Message Content</label>
+                                    <textarea id="broadcast-msg" oninput="updatePreview()" rows="5" class="w-full border border-gray-200 rounded-xl p-4 text-sm outline-none focus:border-accent resize-none bg-white" placeholder="Type your WhatsApp message here... (Emoji supported)"></textarea>
+                                    <div class="flex justify-between mt-2">
+                                        <p class="text-[10px] text-gray-400">Use {name} for personalization</p>
+                                        <p class="text-[10px] font-bold text-gray-500"><span id="char-count">0</span> / 1024</p>
+                                    </div>
+                                </div>
+
+                                <!-- Media Attachment UI -->
+                                <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h5 class="text-xs font-bold text-primary uppercase">Attach Media</h5>
+                                        <button onclick="setMediaType('none')" id="btn-media-none" class="hidden text-[10px] font-bold text-red-500 hover:underline">Clear Attachment</button>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-3 gap-2 mb-4">
+                                        <button onclick="setMediaType('image')" id="btn-media-image" class="media-btn p-3 rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-center transition-all hover:border-accent hover:bg-accent/5">
+                                            <i class="fas fa-image text-gray-400 mb-1"></i>
+                                            <span class="text-[10px] font-bold text-gray-500 uppercase">Image</span>
+                                        </button>
+                                        <button onclick="setMediaType('document')" id="btn-media-doc" class="media-btn p-3 rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-center transition-all hover:border-accent hover:bg-accent/5">
+                                            <i class="fas fa-file-pdf text-gray-400 mb-1"></i>
+                                            <span class="text-[10px] font-bold text-gray-500 uppercase">Document</span>
+                                        </button>
+                                        <button onclick="setMediaType('link')" id="btn-media-link" class="media-btn p-3 rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-center transition-all hover:border-accent hover:bg-accent/5">
+                                            <i class="fas fa-link text-gray-400 mb-1"></i>
+                                            <span class="text-[10px] font-bold text-gray-500 uppercase">Link</span>
+                                        </button>
+                                    </div>
+
+                                    <!-- Media Inputs -->
+                                    <div id="media-input-container" class="space-y-3">
+                                        <div id="input-none" class="text-center py-2 h-12 flex items-center justify-center">
+                                            <p class="text-[10px] text-gray-400 italic">No media attached. Click an icon above to add.</p>
+                                        </div>
+
+                                        <!-- Image Input -->
+                                        <div id="input-image" class="hidden">
+                                            <div class="flex items-center space-x-3">
+                                                <input type="file" id="file-image" accept="image/*" onchange="handleFileSelect(this, 'image')" class="hidden">
+                                                <button onclick="document.getElementById('file-image').click()" class="px-3 py-2 bg-white border border-gray-200 rounded-lg text-[10px] font-bold text-primary hover:bg-gray-100 uppercase">Choose Image</button>
+                                                <div id="image-preview-container" class="hidden flex items-center border border-gray-200 rounded-lg p-1 bg-white truncate max-w-[150px]">
+                                                    <span id="image-name" class="text-[10px] text-gray-500 truncate ml-1 italic"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Document Input -->
+                                        <div id="input-document" class="hidden">
+                                            <div class="flex items-center space-x-3">
+                                                <input type="file" id="file-doc" accept=".pdf,.doc,.docx" onchange="handleFileSelect(this, 'document')" class="hidden">
+                                                <button onclick="document.getElementById('file-doc').click()" class="px-3 py-2 bg-white border border-gray-200 rounded-lg text-[10px] font-bold text-primary hover:bg-gray-100 uppercase">Choose PDF</button>
+                                                <div id="doc-preview-container" class="hidden flex items-center border border-gray-200 rounded-lg p-1 bg-white truncate max-w-[150px]">
+                                                    <i class="fas fa-file-pdf text-red-500 text-xs ml-1"></i>
+                                                    <span id="doc-name" class="text-[10px] text-gray-500 truncate ml-1 italic"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Link Input -->
+                                        <div id="input-link" class="hidden space-y-2">
+                                            <input type="text" id="link-url" oninput="updateLinkPreview()" placeholder="https://example.com" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] outline-none focus:border-accent">
+                                            <input type="text" id="link-title" oninput="updateLinkPreview()" placeholder="Link Title" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] outline-none focus:border-accent font-bold">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Target Group</label>
+                                        <select class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none bg-white h-11 lg:h-auto">
+                                            <option>All Users</option>
+                                            <option>Region: Maharashtra</option>
+                                            <option>Region: Karnataka</option>
+                                            <option>Account Type: Savings Plus</option>
+                                            <option>Language: Hindi</option>
+                                            <option>Custom Tag: HNI Clients</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Message Type</label>
+                                        <div class="flex flex-wrap gap-2">
+                                            <span class="px-3 py-2 bg-blue-100 text-blue-600 rounded-full text-[10px] font-bold cursor-pointer min-h-[32px] flex items-center">PROMOTIONAL</span>
+                                            <span class="px-3 py-2 bg-yellow-100 text-yellow-600 rounded-full text-[10px] font-bold cursor-pointer min-h-[32px] flex items-center">FESTIVE</span>
+                                            <span class="px-3 py-2 bg-red-100 text-red-600 rounded-full text-[10px] font-bold cursor-pointer border border-red-500 min-h-[32px] flex items-center">ALERT</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Scheduling</label>
+                                    <div class="flex space-x-4 mb-3">
+                                        <label class="flex-1 lg:flex-none flex items-center cursor-pointer">
+                                            <input type="radio" name="sched" checked class="hidden peer" onchange="toggleSchedule(false)">
+                                            <div class="w-full text-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-sm peer-checked:bg-accent peer-checked:text-white peer-checked:border-accent transition-all min-h-[44px] flex items-center justify-center">Send Now</div>
+                                        </label>
+                                        <label class="flex-1 lg:flex-none flex items-center cursor-pointer">
+                                            <input type="radio" name="sched" class="hidden peer" onchange="toggleSchedule(true)">
+                                            <div class="w-full text-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-sm peer-checked:bg-accent peer-checked:text-white peer-checked:border-accent transition-all min-h-[44px] flex items-center justify-center">Pick Date</div>
+                                        </label>
+                                    </div>
+                                    <!-- Date Time Picker (Styled) -->
+                                    <div id="schedule-picker-container" class="hidden animate-in fade-in slide-in-from-top-2 duration-300">
+                                        <div class="relative">
+                                            <input type="datetime-local" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-accent text-primary font-medium h-11 lg:h-auto" value="2026-05-01T12:00">
+                                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                                                <i class="far fa-calendar-check text-accent"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button class="w-full bg-whatsapp text-white py-4 rounded-xl font-bold shadow-lg hover:bg-whatsapp-dark transition-all transform hover:-translate-y-1 min-h-[56px]">
+                                    <i class="fas fa-paper-plane mr-2"></i> Launch Broadcast
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WhatsApp Preview Card -->
+                    <div class="flex flex-col mb-8 lg:mb-0">
+                        <div class="bg-[#075E54] p-4 rounded-t-2xl flex items-center space-x-3 shadow-lg">
+                            <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center">
+                                <i class="fas fa-university text-gray-500"></i>
+                            </div>
+                            <div>
+                                <h5 class="text-white font-bold text-sm">PIMCO Bank (Official)</h5>
+                                <p class="text-[10px] text-whatsapp-light">Business Account</p>
+                            </div>
+                        </div>
+                        <div class="flex-1 wa-preview p-6 h-[450px] relative shadow-lg">
+                            <div class="flex flex-col space-y-4">
+                                <div class="wa-bubble-sent p-2 max-w-[85%] self-end text-xs leading-relaxed overflow-hidden">
+                                    <!-- Media Preview in Bubble -->
+                                    <div id="wa-media-preview" class="hidden mb-2 overflow-hidden rounded">
+                                        <div id="wa-img-preview" class="hidden w-full aspect-video bg-gray-200 flex items-center justify-center">
+                                            <img id="wa-img-tag" src="" class="w-full h-full object-cover">
+                                        </div>
+                                        <div id="wa-doc-preview" class="hidden bg-[#CFE9BA] p-3 border-l-4 border-whatsapp-dark flex items-center space-x-3">
+                                            <i class="fas fa-file-pdf text-red-500 text-xl"></i>
+                                            <div class="flex-1 overflow-hidden">
+                                                <p id="wa-doc-name" class="text-[10px] font-bold truncate">document.pdf</p>
+                                                <p class="text-[8px] text-gray-500 uppercase">PDF • 1.2 MB</p>
+                                            </div>
+                                        </div>
+                                        <div id="wa-link-preview" class="hidden bg-[#E2F2D5] border border-whatsapp/20 rounded overflow-hidden">
+                                            <div class="bg-gray-100 aspect-[2/1] flex items-center justify-center">
+                                                <i class="fas fa-link text-gray-300 text-2xl"></i>
+                                            </div>
+                                            <div class="p-2 border-t border-whatsapp/10">
+                                                <h6 id="wa-link-title" class="text-[10px] font-bold truncate">Link Title</h6>
+                                                <p id="wa-link-url" class="text-[8px] text-blue-600 truncate mt-0.5">https://pimcobank.com/offers</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="px-1">
+                                        <span id="preview-text" class="whitespace-pre-wrap text-gray-800 italic text-gray-400">Message content will appear here...</span>
+                                        <div class="flex items-center justify-end space-x-1 mt-1">
+                                            <p class="text-[9px] text-gray-500">11:02 AM</p>
+                                            <i class="fas fa-check-double text-[10px] text-blue-400"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Broadcast History -->
+                <div class="mt-12 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100">
+                        <h4 class="font-bold text-primary">Broadcast History</h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left min-w-[700px]">
+                            <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-bold tracking-widest">
+                                <tr>
+                                    <th class="px-6 py-4">Message Preview</th>
+                                    <th class="px-6 py-4 text-center">Target</th>
+                                    <th class="px-6 py-4 text-center">Sent</th>
+                                    <th class="px-6 py-4 text-center">Delivered</th>
+                                    <th class="px-6 py-4 text-center">Read</th>
+                                    <th class="px-6 py-4 text-right">Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-sm">
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 max-w-[200px] lg:max-w-xs truncate font-medium">✨ Happy Diwali from PIMCO Bank! Get 1.5% extra interest...</td>
+                                    <td class="px-6 py-4 text-center">All Users</td>
+                                    <td class="px-6 py-4 text-center font-bold">1,24,000</td>
+                                    <td class="px-6 py-4 text-center text-green-600 font-bold">98%</td>
+                                    <td class="px-6 py-4 text-center text-blue-600 font-bold">82%</td>
+                                    <td class="px-6 py-4 text-right text-gray-500">Oct 29, 2025</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 max-w-[200px] lg:max-w-xs truncate font-medium">⚠️ Security Alert: We will never ask for your PIN over call...</td>
+                                    <td class="px-6 py-4 text-center">All Users</td>
+                                    <td class="px-6 py-4 text-center font-bold">1,26,450</td>
+                                    <td class="px-6 py-4 text-center text-green-600 font-bold">99.2%</td>
+                                    <td class="px-6 py-4 text-center text-blue-600 font-bold">94%</td>
+                                    <td class="px-6 py-4 text-right text-gray-500">Apr 22, 2026</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BOT CONFIG SECTION -->
+            <section id="tab-config" class="tab-content hidden transition-all duration-300">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+                    <h2 class="text-xl lg:text-2xl font-bold text-primary">Bot Configuration</h2>
+                    <div class="flex items-center justify-between sm:justify-end bg-white border border-gray-200 px-4 py-3 rounded-xl min-h-[44px]">
+                        <span class="mr-3 text-xs lg:text-sm font-bold text-gray-700">Bot Service Status: <span class="text-green-500" id="bot-status-label">ACTIVE</span></span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" checked class="sr-only peer" onchange="toggleBot(this)">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-whatsapp"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+                    <div class="lg:col-span-2 space-y-6 lg:space-y-8">
+                        <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div class="flex items-center justify-between mb-6">
+                                <h4 class="font-bold text-primary">Active FAQ Responses</h4>
+                                <button onclick="openModal()" class="text-accent hover:underline text-sm font-bold">
+                                    <i class="fas fa-plus mr-1"></i> Add New FAQ
+                                </button>
+                            </div>
+                            <div id="faq-list" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <h4 class="font-bold text-primary mb-4">Fallback Message</h4>
+                            <p class="text-xs text-gray-500 mb-4">This message is sent when the AI engine cannot confidently answer a user's query.</p>
+                            <textarea rows="3" class="w-full border border-gray-200 rounded-xl p-4 text-sm outline-none focus:border-accent">Sorry, I couldn't find the exact information you requested. I am connecting you to an agent, please wait a moment. ₹</textarea>
+                            <div class="flex justify-end mt-4">
+                                <button class="bg-primary text-white px-6 py-2 rounded-lg text-sm font-bold">Update Fallback</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <h4 class="font-bold text-primary mb-4">Auto-Escalation Rules</h4>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">Keywords: "Fraud", "Stolen"</span>
+                                    <span class="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-bold rounded">LEVEL 1</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">3 Consecutive Failures</span>
+                                    <span class="px-2 py-0.5 bg-orange-50 text-orange-600 text-[10px] font-bold rounded">LEVEL 2</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-600">Sentiment Score &lt; 0.2</span>
+                                    <span class="px-2 py-0.5 bg-red-50 text-red-600 text-[10px] font-bold rounded">CRITICAL</span>
+                                </div>
+                            </div>
+                            <button class="w-full mt-6 py-2 border border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:bg-gray-50">
+                                Edit Rules
+                            </button>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-primary to-blue-900 p-6 rounded-2xl shadow-lg relative overflow-hidden">
+                            <div class="relative z-10">
+                                <h4 class="text-white font-bold mb-2">Technical Logs</h4>
+                                <p class="text-blue-200 text-[10px] mb-4">Live system health monitoring</p>
+                                <div class="bg-black/30 rounded-lg p-3 font-mono text-[9px] text-green-400 space-y-1">
+                                    <p>> WS_CONNECT: OK</p>
+                                    <p>> WEBHOOK_LISTEN: 8080</p>
+                                    <p>> FLUSH_CACHE: 0.12s</p>
+                                    <p>> MEM_USAGE: 420MB</p>
+                                </div>
+                            </div>
+                            <div class="absolute -right-4 -bottom-4 opacity-10">
+                                <i class="fas fa-code text-white text-7xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL: ADD FAQ -->
+    <div id="faq-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl p-8 transform transition-all duration-300 scale-90 opacity-0" id="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-primary">Add New FAQ Pair</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-primary transition-colors"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">User Intent (Question Patterns)</label>
+                    <input type="text" placeholder="e.g. balance, how much money, current standing" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-accent">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Automated Response</label>
+                    <textarea rows="4" placeholder="Type the response message..." class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-accent"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Response Media (Opt)</label>
+                    <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50">
+                        <i class="fas fa-image text-gray-300 text-2xl mb-2"></i>
+                        <span class="text-[10px] text-gray-500">Drag image/vCard here</span>
+                    </div>
+                </div>
+                <button class="w-full bg-accent text-white py-3 rounded-xl font-bold shadow-lg mt-4" onclick="closeModal()">Save FAQ Response</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Responsive Sidebar Logic
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        // Tab switching logic
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+                tab.classList.remove('animate-in', 'fade-in');
+            });
+            // Show target tab
+            const targetTab = document.getElementById('tab-' + tabId);
+            targetTab.classList.remove('hidden');
+            
+            // Update sidebar UI
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.getElementById('nav-' + tabId).classList.add('active');
+        }
+
+        // Broadcast Preview logic
+        let currentMediaType = 'none';
+
+        function setMediaType(type) {
+            // Reset everything
+            document.querySelectorAll('.media-btn').forEach(btn => {
+                btn.classList.remove('border-accent', 'bg-accent/5', 'text-accent');
+                btn.querySelector('i').classList.replace('text-accent', 'text-gray-400');
+                btn.querySelector('span').classList.remove('text-accent');
+            });
+            document.querySelectorAll('#media-input-container > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById('btn-media-none').classList.add('hidden');
+            
+            // Clear WA Preview
+            document.getElementById('wa-media-preview').classList.add('hidden');
+            document.getElementById('wa-img-preview').classList.add('hidden');
+            document.getElementById('wa-doc-preview').classList.add('hidden');
+            document.getElementById('wa-link-preview').classList.add('hidden');
+
+            if (type === 'none') {
+                currentMediaType = 'none';
+                document.getElementById('input-none').classList.remove('hidden');
+                return;
+            }
+
+            currentMediaType = type;
+            const activeBtn = document.getElementById('btn-media-' + type);
+            activeBtn.classList.add('border-accent', 'bg-accent/5');
+            activeBtn.querySelector('i').classList.replace('text-gray-400', 'text-accent');
+            activeBtn.querySelector('span').classList.add('text-accent');
+            
+            document.getElementById('input-' + type).classList.remove('hidden');
+            document.getElementById('btn-media-none').classList.remove('hidden');
+            
+            // Show WA Preview Container
+            document.getElementById('wa-media-preview').classList.remove('hidden');
+            document.getElementById('wa-' + (type === 'image' ? 'img' : type === 'document' ? 'doc' : 'link') + '-preview').classList.remove('hidden');
+            
+            if (type === 'link') updateLinkPreview();
+        }
+
+        function toggleSchedule(show) {
+            const container = document.getElementById('schedule-picker-container');
+            if (show) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        function handleFileSelect(input, type) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const reader = new FileReader();
+                
+                if (type === 'image') {
+                    reader.onload = (e) => {
+                        document.querySelector('#wa-img-tag').src = e.target.result;
+                        document.getElementById('image-name').innerText = file.name;
+                        document.getElementById('image-preview-container').classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    document.getElementById('wa-doc-name').innerText = file.name;
+                    document.getElementById('doc-name').innerText = file.name;
+                    document.getElementById('doc-preview-container').classList.remove('hidden');
+                }
+            }
+        }
+
+        function updateLinkPreview() {
+            const url = document.getElementById('link-url').value;
+            const title = document.getElementById('link-title').value;
+            
+            document.getElementById('wa-link-url').innerText = url || 'https://pimcobank.com';
+            document.getElementById('wa-link-title').innerText = title || 'Link Title';
+        }
+
+        function updatePreview() {
+            const textarea = document.getElementById('broadcast-msg');
+            const preview = document.getElementById('preview-text');
+            const count = document.getElementById('char-count');
+            
+            if (textarea.value.trim() === '') {
+                preview.innerText = "Message content will appear here...";
+                preview.classList.add('italic', 'text-gray-400');
+            } else {
+                preview.innerText = textarea.value;
+                preview.classList.remove('italic', 'text-gray-400');
+            }
+            
+            count.innerText = textarea.value.length;
+        }
+
+        // FAQ Toggle logic
+        function toggleBot(checkbox) {
+            const label = document.getElementById('bot-status-label');
+            if (checkbox.checked) {
+                label.innerText = 'ACTIVE';
+                label.className = 'text-green-500';
+            } else {
+                label.innerText = 'INACTIVE';
+                label.className = 'text-red-500';
+            }
+        }
+
+        // Modal logic
+        function openModal() {
+            const modal = document.getElementById('faq-modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-90', 'opacity-0');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('faq-modal');
+            const content = document.getElementById('modal-content');
+            content.classList.add('scale-90', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Initialize Charts
+        window.onload = function() {
+            // Traffic Chart
+            const ctx1 = document.getElementById('trafficChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 30}, (_, i) => i + 1),
+                    datasets: [{
+                        label: 'Messages Sent',
+                        data: Array.from({length: 30}, () => Math.floor(Math.random() * 5000) + 2000),
+                        borderColor: '#0A1F44',
+                        backgroundColor: (context) => {
+                            const chart = context.chart;
+                            const {ctx, chartArea} = chart;
+                            if (!chartArea) return null;
+                            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                            gradient.addColorStop(0, 'rgba(10, 31, 68, 0.2)');
+                            gradient.addColorStop(1, 'transparent');
+                            return gradient;
+                        },
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: '#f1f1f1' },
+                            ticks: { font: { size: 10 } }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+
+            // Topic Chart
+            const ctx2 = document.getElementById('topicChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Loans', 'Account Info', 'Cards', 'UPI', 'Festive Offers'],
+                    datasets: [{
+                        data: [35, 25, 20, 15, 5],
+                        backgroundColor: ['#0A1F44', '#C8A951', '#25D366', '#3b82f6', '#f472b6'],
+                        borderWidth: 0,
+                        hoverOffset: 15
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: { size: 11 },
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Populate Conversations Table
+            const conversations = [
+                { num: '+91 98***1234', msg: 'Hi, balance please', cat: 'Balance', status: 'Resolved', time: '10:45 AM' },
+                { num: '+91 82***6678', msg: 'Card lost!', cat: 'Security', status: 'Escalated', time: '11:12 AM' },
+                { num: '+91 74***9900', msg: 'Home loan rates?', cat: 'Loans', status: 'Resolved', time: '11:30 AM' },
+                { num: '+91 91***2211', msg: 'Diwali offer details', cat: 'Promo', status: 'Pending', time: '12:05 PM' },
+                { num: '+91 88***4433', msg: 'Reset app password', cat: 'Tech Support', status: 'Resolved', time: '12:20 PM' },
+                { num: '+91 96***5544', msg: 'Is UPI down?', cat: 'UPI', status: 'Resolved', time: '12:45 PM' },
+                { num: '+91 70***1122', msg: 'ATM charges query', cat: 'Account', status: 'Resolved', time: '01:10 PM' },
+                { num: '+91 99***8877', msg: 'Need agent help', cat: 'Complaints', status: 'Escalated', time: '01:15 PM' },
+                { num: '+91 81***6543', msg: 'Check KYC status', cat: 'KYC', status: 'Resolved', time: '01:40 PM' },
+                { num: '+91 95***0099', msg: 'Gold loan availability', cat: 'Loans', status: 'Pending', time: '02:00 PM' }
+            ];
+
+            const table = document.getElementById('conversation-table');
+            conversations.forEach(c => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-gray-50 transition-colors cursor-pointer group";
+                
+                let statusColor = "bg-green-100 text-green-700";
+                if(c.status === 'Escalated') statusColor = "bg-red-100 text-red-700";
+                if(c.status === 'Pending') statusColor = "bg-yellow-100 text-yellow-700";
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 text-sm font-semibold text-primary">${c.num}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600 truncate max-w-[200px]">"${c.msg}"</td>
+                    <td class="px-6 py-4 text-[10px] uppercase font-bold text-gray-400">${c.cat}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded text-[10px] font-bold ${statusColor}">${c.status}</span>
+                    </td>
+                    <td class="px-6 py-4 text-right text-xs text-gray-400 group-hover:text-primary">${c.time}</td>
+                `;
+                table.appendChild(row);
+            });
+
+            // Populate FAQ List
+            const faqs = [
+                { q: 'Balance Query', a: 'Your current account balance for {account_num} is ₹{balance}.' },
+                { q: 'Loan Rates', a: 'Personal loans start at 10.5% p.a. {link} to apply.' },
+                { q: 'KYC Status', a: 'Your KYC is currently {kyc_status}. Please visit your parent branch.' }
+            ];
+
+            const faqContainer = document.getElementById('faq-list');
+            faqs.forEach(f => {
+                const div = document.createElement('div');
+                div.className = "p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between group";
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <h6 class="text-sm font-bold text-gray-700">${f.q}</h6>
+                        <p class="text-xs text-gray-500 mt-1">${f.a}</p>
+                    </div>
+                    <div class="flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button class="p-2 text-blue-500 hover:bg-blue-50 rounded-lg"><i class="fas fa-edit"></i></button>
+                        <button class="p-2 text-red-500 hover:bg-red-50 rounded-lg"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                faqContainer.appendChild(div);
+            });
+        };
+    </script>
+</body>
+</html>
